@@ -6,7 +6,7 @@ identical when you change one.
 
 | Site | Repo | Live | Job in the ecosystem |
 |---|---|---|---|
-| Christian's Opportunity Board (COB) | `WynwoodDreams/COB` | https://cob-eta.vercel.app/ | **Find** a role: internships and entry-level jobs across Miami-Dade, Broward and Palm Beach |
+| Christian's Opportunity Board (COB) | `WynwoodDreams/COB` | https://cob-eta.vercel.app/ | **Find** a role: internships across Miami-Dade, Broward and Palm Beach (internships only since 2026-11-20) |
 | BuildersBench | `WynwoodDreams/4Projects` | https://www.buildersbench.dev/ | **Prepare**: portfolio projects that close the gap between a student and a role |
 | ResumeCanvas | `WynwoodDreams/resumecanvas` | https://resumecanvas-seven.vercel.app/ (from `twa-manifest.json`; confirm) | **Apply**: build and tailor the resume for a specific posting |
 
@@ -20,10 +20,26 @@ Read this before the rest. It overrides the roadmap below where they disagree.
 - **ResumeCanvas may become a paid product.** Nothing about pricing is decided. Until it is,
   do not build a paywall, and do not make anything in COB or BuildersBench depend on
   ResumeCanvas being free. See "Charging for ResumeCanvas" below.
-- **COB's assistant is in soft launch (2026-11-01).** The board's "Ask the assistant" button,
-  badged Beta, links to it. Traffic is about 25 to 50 visitors a week, well inside the
+- **COB's board is the Big Board (2026-12-01).** At the owner's ask, the board gives
+  internships the screen (one line each, opening in place) and moves everything else to a
+  dock along the bottom: Insights, Get ready (hackathons, plus BuildersBench's certifications,
+  prompts and projects) and Ask. The owner asked for room for the certifications and prompts,
+  so the Get ready links to BuildersBench's `/certifications.html` and `/prompts.html` are
+  made at the owner's ask, not an exception to "stay separate" below. See COB's README,
+  "The layout: the Big Board".
+- **COB's assistant is in soft launch (2026-11-01).** Ask, on the board's dock and badged
+  Beta, links to it. Traffic is about 25 to 50 visitors a week, well inside the
   assistant's limits (400 requests a day per function instance, 40 an hour per visitor).
   `ASSISTANT_ENABLED=false` in Vercel pauses it.
+- **COB keeps the assistant's sign-ins in a database (2026-11-03).** The assistant asks for a
+  name and an email before the chat opens. Each new conversation now saves one row (name,
+  email, first question, time) to the `cob_assistant_visitors` table in the owner's Supabase
+  project "Emnova-Prjoect", the same project that holds BuildersBench's `bb_click_events`.
+  The owner chose to share that project rather than pay for a new one. The table has
+  row-level security on and no policies, so only COB's server, using the service_role key in
+  Vercel (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`), can write or read it. To see the list:
+  Supabase, Table Editor, `cob_assistant_visitors` (export to CSV from there). See COB's
+  README, "The beta gate". This is the first exception to "no database of students" below.
 - **Voice is a priority: people should be able to talk to every site.** The owner is building
   the talking part of ResumeCanvas first, and says it is not good enough yet. See
   "Talking to the sites" below.
@@ -46,10 +62,13 @@ The opportunity assistant, which lives in COB (`assistant.html`, `api/assistant.
 
 ## Principles all three keep
 
-- **No accounts, no database of students.** Progress (BuildersBench) and resumes
-  (ResumeCanvas) stay in the student's browser. Nothing about a student is stored on a server.
-  Charging for ResumeCanvas may force a change here; that is the owner's call, not a coding
-  decision.
+- **No accounts, and as little stored about students as possible.** Progress
+  (BuildersBench) and resumes (ResumeCanvas) stay in the student's browser. The one
+  exception, by the owner's decision on 2026-11-03, is COB's assistant sign-in: a name, an
+  email and the first question, kept in Supabase (see "Current direction"). Nothing else about
+  a student is stored on a server, and any site that describes its privacy must say the
+  assistant keeps those three things. Storing anything more, or charging for ResumeCanvas,
+  is the owner's call, not a coding decision.
 - **The sites talk to each other only through links.** A handoff is a URL. Anything a student
   wrote goes after the `#`, which browsers never send to a server; public posting text may go
   in the query string.
@@ -100,8 +119,10 @@ What each site accepts from the others. Add a row here whenever you add or chang
 
 | Target | Link | Carries | Status |
 |---|---|---|---|
-| BuildersBench | `/#path=<id>` | Opens one career path (`ai`, `cloud`, `cs`, `cyber`, `data`, `helpdesk`, `swe`, `tech-it`) | Works; COB links Cloud & DevOps here |
+| BuildersBench | `/#path=<id>` | Opens one career path (`ai`, `cloud`, `cs`, `cyber`, `data`, `helpdesk`, `swe`, `tech-it`) | Works; COB's Cloud & DevOps area links `#path=cloud`, hidden while COB has no cloud internships (since 2026-11-20, when COB dropped its entry-level jobs) |
 | BuildersBench | `/#project=<id>` | Opens one project | Works |
+| BuildersBench | `/certifications.html` | Opens the free certifications page | Works; COB's Get ready panel links it (2026-12-01) |
+| BuildersBench | `/prompts.html` | Opens the prompt library | Works; COB's Get ready panel links it (2026-12-01) |
 | BuildersBench | `/match.html?q=<posting text>` (or `#q=`) | Prefills Career Match with a job's title, summary and requirements and runs the match | Works (fixed 2026-10-31); COB's "Projects for this role" uses it |
 | ResumeCanvas | `/?voice=1` | Starts voice dictation | Works |
 | ResumeCanvas | `/#jd=<posting text>` | Opens match mode with the job description filled in | Planned, on hold |
@@ -113,7 +134,7 @@ What each site accepts from the others. Add a row here whenever you add or chang
 
 | From → To | COB | BuildersBench | ResumeCanvas |
 |---|---|---|---|
-| **COB** | — | Banner on every page; "Projects for this role" on tech-area cards (board and assistant) | None |
+| **COB** | — | Banner on every page; "Projects for this role" on tech-area listings (board and assistant); certifications, prompts and projects in the Get ready panel | None |
 | **BuildersBench** | Hero button, partner card, footer | — | None |
 | **ResumeCanvas** | None | None | — |
 
@@ -138,6 +159,12 @@ until the owner says otherwise (see "Current direction").
 |---|---|---|
 | `match.html` reads `?q=` and runs the match on load, so COB's existing "Projects for this role" link works | 4Projects | Done (2026-10-31) |
 
+### Done at the owner's ask
+
+| Step | Repo | Status |
+|---|---|---|
+| COB's Get ready panel links BuildersBench's certifications, prompts and projects | COB | Done (2026-12-01) |
+
 ### Later, on hold: connect the sites
 
 | Step | Repo | Status |
@@ -151,6 +178,10 @@ until the owner says otherwise (see "Current direction").
 
 ## Open questions for the owner
 
+- How long should COB keep assistant sign-ins, and should the assistant page say plainly,
+  before the form, that the name and email are saved and how to ask for them to be deleted?
+- Will the saved emails ever be used to contact people (for example the email list), and if
+  so, does the sign-in form need a separate opt-in?
 - What is free and what is paid in ResumeCanvas, and when?
 - What does "talking to the sites" need to do before it is good enough: accuracy, speed,
   spoken replies, languages (Spanish and Haitian Creole are common in South Florida)?
